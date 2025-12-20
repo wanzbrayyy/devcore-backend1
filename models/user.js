@@ -19,7 +19,7 @@ const userSchema = mongoose.Schema({
   lastIp: { type: String, default: '0.0.0.0' },
   
   // Economy & Limits
-  coins: { type: Number, default: 0 }, // FITUR BARU: COINS
+  coins: { type: Number, default: 0 },
   tokenLimit: { type: Number, default: 10000 },
   
   // Demon/Security
@@ -39,7 +39,16 @@ const userSchema = mongoose.Schema({
   lastDailyClaim: { type: Date, default: null },
   userStatus: { type: String, default: 'online' },
   
-  githubAccessToken: { type: String, default: null }
+  githubAccessToken: { type: String, default: null },
+  
+  // NEW: CLAN & MARKET
+  clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
+  inventory: [{ 
+      itemName: String, 
+      type: String, // 'prompt', 'badge'
+      data: String, 
+      purchasedAt: { type: Date, default: Date.now }
+  }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);

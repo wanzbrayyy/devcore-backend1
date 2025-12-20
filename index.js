@@ -8,7 +8,8 @@ const fs = require('fs');
 // --- SETUP FOLDER UPLOAD ---
 const dirs = [
     path.join(__dirname, 'public/uploads/avatars'),
-    path.join(__dirname, 'public/uploads/chat') // Folder Baru untuk Chat
+    path.join(__dirname, 'public/uploads/clans'), // NEW FOLDER
+    path.join(__dirname, 'public/uploads/chat')
 ];
 
 dirs.forEach(dir => {
@@ -36,6 +37,8 @@ app.use('/api/v1', require('./routes/externalRoutes'));
 app.use('/api/demon', require('./routes/demonRoutes'));
 app.use('/api/game', require('./routes/gameRoutes'));
 app.use('/api/github', require('./routes/githubRoutes'));
+app.use('/api/clan', require('./routes/clanRoutes'));
+app.use('/api/market', require('./routes/marketRoutes'));
 
 const PORT = 5000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
