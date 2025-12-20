@@ -2,8 +2,6 @@ const User = require('../models/user');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
 
 const generateToken = (id) => jwt.sign({ id }, 'DEVCORE_SECRET', { expiresIn: '30d' });
 
@@ -15,7 +13,9 @@ exports.registerUser = async (req, res) => {
     
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
+    // Default avatar
     const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
+    
     const twoFactorSecret = crypto.randomBytes(10).toString('hex').toUpperCase();
     const sseoCode = crypto.randomBytes(3).toString('hex').toUpperCase();
 
@@ -121,29 +121,22 @@ exports.updateSettings = async (req, res) => {
     res.json({ success: true, user });
 };
 
-// --- FITUR BARU: UPLOAD AVATAR ---
+// --- UPLOAD AVATAR (CLOUDINARY) ---
 exports.uploadAvatar = async (req, res) => {
-    if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+    // Multer Cloudinary sudah mengupload file sebelum masuk sini
+    if (!req.file || !req.file.path) return res.status(400).json({ message: 'No file uploaded or Cloudinary error' });
     
     try {
         const user = await User.findById(req.user._id);
         
-        // Hapus avatar lama jika bukan default DiceBear
-        if (user.avatarUrl && !user.avatarUrl.includes('dicebear.com')) {
-            const oldPath = path.join(__dirname, '../public', user.avatarUrl.replace(/^.*\/uploads/, 'uploads'));
-            if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-        }
-
-        // Construct URL baru
-        // Format: http://IP:PORT/uploads/avatars/filename
-        const baseUrl = `${req.protocol}://${req.get('host')}`;
-        const newAvatarUrl = `${baseUrl}/uploads/avatars/${req.file.filename}`;
+        // Simpan URL dari Cloudinary
+        const newAvatarUrl = req.file.path; // Ini adalah URL HTTPS dari Cloudinary
         
         user.avatarUrl = newAvatarUrl;
         await user.save();
         
         res.json({ success: true, avatarUrl: newAvatarUrl });
     } catch (e) {
-        res.status(500).json({ message: 'Upload Failed', error: e.message });
+        res.status(500).json({ message: 'Database Update Failed', error: e.message });
     }
 };
