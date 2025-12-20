@@ -2,20 +2,19 @@ const cloudinary = require('cloudinary').v2;
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 const multer = require('multer');
 
-// KONFIGURASI SESUAI DATA KAMU
+// Konfigurasi Akun Cloudinary Kamu
 cloudinary.config({
   cloud_name: 'dsscjvm0x',
   api_key: '692423778197494',
   api_secret: '7uYbS0LDw4oHDUpidPnHJGw7b-s'
 });
 
-// SETUP STORAGE ENGINE
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: 'devcore_uploads', // Nama folder di Cloudinary
-    allowed_formats: ['jpg', 'png', 'jpeg', 'gif', 'webp'], // Format yang diizinkan
-    // transformation: [{ width: 500, height: 500, crop: 'limit' }] // Opsional: Resize otomatis
+    folder: 'devcore_avatars', // Folder di Cloudinary
+    allowed_formats: ['jpg', 'png', 'jpeg', 'webp'],
+    transformation: [{ width: 500, height: 500, crop: 'limit' }] // Resize otomatis biar ringan
   },
 });
 

@@ -13,9 +13,9 @@ exports.registerUser = async (req, res) => {
     
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
-    // Default avatar
     const avatarUrl = `https://api.dicebear.com/7.x/avataaars/svg?seed=${username}`;
     
+    // Generate Keys
     const twoFactorSecret = crypto.randomBytes(10).toString('hex').toUpperCase();
     const sseoCode = crypto.randomBytes(3).toString('hex').toUpperCase();
 
@@ -48,6 +48,7 @@ exports.loginUser = async (req, res) => {
       user.lastLogin = new Date();
       user.lastIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
       user.forceLogout = false;
+      // Ensure Keys Exist
       if(!user.twoFactorSecret) user.twoFactorSecret = crypto.randomBytes(10).toString('hex').toUpperCase();
       if(!user.sseoCode) user.sseoCode = crypto.randomBytes(3).toString('hex').toUpperCase();
       await user.save();
@@ -85,7 +86,6 @@ exports.getMe = async (req, res) => {
             if(!user.twoFactorSecret) { user.twoFactorSecret = crypto.randomBytes(10).toString('hex').toUpperCase(); needsSave = true; }
             if(!user.sseoCode) { user.sseoCode = crypto.randomBytes(3).toString('hex').toUpperCase(); needsSave = true; }
             if(needsSave) await user.save();
-
             const healthStr = `${user.healthPoints}% (${user.healthPoints > 50 ? 'HEALTHY' : 'CRITICAL'})`;
             res.json({ ...user.toObject(), healthStatus: healthStr });
         } else { res.status(404).json({ message: 'User not found' }); }
@@ -121,22 +121,22 @@ exports.updateSettings = async (req, res) => {
     res.json({ success: true, user });
 };
 
-// --- UPLOAD AVATAR (CLOUDINARY) ---
+// --- HANDLER UPLOAD (SUKSES DARI CLOUDINARY) ---
 exports.uploadAvatar = async (req, res) => {
-    // Multer Cloudinary sudah mengupload file sebelum masuk sini
-    if (!req.file || !req.file.path) return res.status(400).json({ message: 'No file uploaded or Cloudinary error' });
+    // req.file.path sudah berisi URL gambar dari Cloudinary
+    if (!req.file || !req.file.path) {
+        return res.status(400).json({ message: 'Upload failed or canceled' });
+    }
     
     try {
         const user = await User.findById(req.user._id);
         
-        // Simpan URL dari Cloudinary
-        const newAvatarUrl = req.file.path; // Ini adalah URL HTTPS dari Cloudinary
-        
-        user.avatarUrl = newAvatarUrl;
+        // Simpan URL Cloudinary ke Database
+        user.avatarUrl = req.file.path;
         await user.save();
         
-        res.json({ success: true, avatarUrl: newAvatarUrl });
+        res.json({ success: true, avatarUrl: user.avatarUrl });
     } catch (e) {
-        res.status(500).json({ message: 'Database Update Failed', error: e.message });
+        res.status(500).json({ message: 'Database Update Error', error: e.message });
     }
 };
