@@ -18,17 +18,15 @@ const userSchema = mongoose.Schema({
   lastLogin: { type: Date, default: Date.now },
   lastIp: { type: String, default: '0.0.0.0' },
   
-  // Economy & Limits
+  // Economy
   coins: { type: Number, default: 0 },
   tokenLimit: { type: Number, default: 10000 },
   
-  // Demon/Security
+  // Security
   healthPoints: { type: Number, default: 100 },
   forceLogout: { type: Boolean, default: false },
   systemPromptOverride: { type: String, default: '' },
-  isPriority: { type: Boolean, default: false },
-  isInvisible: { type: Boolean, default: false },
-
+  
   // Settings
   promptCount: { type: Number, default: 0 },
   fontPreference: { type: String, default: 'Roboto' },
@@ -38,17 +36,15 @@ const userSchema = mongoose.Schema({
   badges: [{ type: String }],
   lastDailyClaim: { type: Date, default: null },
   userStatus: { type: String, default: 'online' },
-  
   githubAccessToken: { type: String, default: null },
   
-  // NEW: CLAN & MARKET
+  // Inventory
   clan: { type: mongoose.Schema.Types.ObjectId, ref: 'Clan', default: null },
-  inventory: [{ 
-      itemName: String, 
-      type: String, // 'prompt', 'badge'
-      data: String, 
-      purchasedAt: { type: Date, default: Date.now }
-  }]
+  inventory: [{ itemName: String, type: String, data: String, purchasedAt: { type: Date, default: Date.now } }],
+
+  // NEW SOCIAL
+  followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }]
 }, { timestamps: true });
 
 module.exports = mongoose.model('User', userSchema);
