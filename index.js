@@ -30,6 +30,8 @@ app.use('/api/github', require('./routes/githubRoutes'));
 app.use('/api/clan', require('./routes/clanRoutes'));
 app.use('/api/market', require('./routes/marketRoutes'));
 app.use('/api/pm', require('./routes/pmRoutes')); // WAJIB ADA
+app.use('/api/bounty', require('./routes/bountyRoutes'));
+app.use('/api/notifications', require('./routes/notificationRoutes'));
 
 const PORT = 5000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
