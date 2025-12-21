@@ -2,22 +2,23 @@ const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const runSetup = require('./utils/initialSetup');
+const path = require('path');
+const fs = require('fs');
+
+const dirs = [
+    path.join(__dirname, 'public/uploads/avatars'),
+    path.join(__dirname, 'public/uploads/clans'),
+    path.join(__dirname, 'public/uploads/chat')
+];
+dirs.forEach(dir => { if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true }); });
 
 const app = express();
-
-// Konfigurasi CORS agar bisa diakses dari HP/Web manapun
-app.use(cors({
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key']
-}));
-
+app.use(cors());
 app.use(express.json({ limit: '50mb' }));
+app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
 
-// Connect Database
 connectDB().then(() => runSetup());
 
-// Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/chat', require('./routes/chatRoutes'));
@@ -28,17 +29,7 @@ app.use('/api/game', require('./routes/gameRoutes'));
 app.use('/api/github', require('./routes/githubRoutes'));
 app.use('/api/clan', require('./routes/clanRoutes'));
 app.use('/api/market', require('./routes/marketRoutes'));
+app.use('/api/pm', require('./routes/pmRoutes')); // WAJIB ADA
 
-// Root Route (Cek Status)
-app.get('/', (req, res) => {
-    res.json({ status: "DevCORE Backend Online", platform: "Vercel" });
-});
-
-// Export app untuk Vercel (PENTING)
-module.exports = app;
-
-// Listen port hanya jika dijalankan lokal (bukan di Vercel)
-if (require.main === module) {
-    const PORT = process.env.PORT || 5000;
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-}
+const PORT = 5000;
+app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));

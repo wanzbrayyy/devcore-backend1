@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
+
 const globalConfigSchema = mongoose.Schema({
   maintenanceMode: { type: Boolean, default: false },
+  maintenanceEndTime: { type: Date, default: null }, // NEW: Timer
   featureImageGen: { type: Boolean, default: true },
   apiKeys: [{ 
     key: String, 
@@ -9,4 +11,5 @@ const globalConfigSchema = mongoose.Schema({
   }],
   globalPersona: { type: String, default: '' },
 });
+
 module.exports = mongoose.model('GlobalConfig', globalConfigSchema);
