@@ -1,7 +1,6 @@
 const Bounty = require('../models/bounty');
 const User = require('../models/user');
 const Notification = require('../models/notification');
-const path = require('path');
 
 // 1. CREATE BOUNTY
 exports.createBounty = async (req, res) => {
@@ -29,7 +28,7 @@ exports.createBounty = async (req, res) => {
     } catch (e) { res.status(500).json({ message: "Error creating bounty" }); }
 };
 
-// 2. GET BOUNTIES (FEED)
+// 2. GET BOUNTIES
 exports.getBounties = async (req, res) => {
     try {
         const bounties = await Bounty.find()
@@ -46,6 +45,8 @@ exports.getBountyDetail = async (req, res) => {
         const bounty = await Bounty.findById(req.params.id)
             .populate('creator', 'username avatarUrl')
             .populate('solutions.solver', 'username avatarUrl');
+        
+        if (!bounty) return res.status(404).json({ message: "Not found" });
         res.json(bounty);
     } catch (e) { res.status(404).json({ message: "Not found" }); }
 };
@@ -68,7 +69,7 @@ exports.submitSolution = async (req, res) => {
         // Notify Creator
         await Notification.create({
             user: bounty.creator,
-            message: `Someone submitted a solution to your bounty!`,
+            message: `New solution submitted for your bounty: "${bounty.description.substring(0, 20)}..."`,
             type: 'info'
         });
 
@@ -76,7 +77,7 @@ exports.submitSolution = async (req, res) => {
     } catch (e) { res.status(500).json({ message: "Error" }); }
 };
 
-// 5. ACCEPT SOLUTION (TRANSFER COIN)
+// 5. ACCEPT SOLUTION (P2P TRANSFER)
 exports.acceptSolution = async (req, res) => {
     const { bountyId, solutionId } = req.body;
     try {
@@ -100,10 +101,35 @@ exports.acceptSolution = async (req, res) => {
         // Notify Solver
         await Notification.create({
             user: solver._id,
-            message: `Your solution was accepted! You received ${bounty.reward} Coins.`,
+            message: `BOUNTY ACCEPTED! You received ${bounty.reward} Coins.`,
             type: 'success'
         });
 
         res.json({ success: true, message: "Solution Accepted! Coins Transferred." });
     } catch (e) { res.status(500).json({ message: "Error" }); }
+};
+
+// 6. DELETE BOUNTY (REFUND SYSTEM)
+exports.deleteBounty = async (req, res) => {
+    try {
+        const bounty = await Bounty.findById(req.params.id);
+        if(!bounty) return res.status(404).json({ message: "Not found" });
+        
+        // Cek Owner
+        if(bounty.creator.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
+            return res.status(403).json({ message: "Unauthorized" });
+        }
+
+        // Jika belum solved, kembalikan koin ke creator (Refund)
+        if(bounty.status === 'OPEN') {
+            const creator = await User.findById(bounty.creator);
+            creator.coins += bounty.reward;
+            await creator.save();
+        }
+
+        await Bounty.findByIdAndDelete(req.params.id);
+        res.json({ success: true, message: "Bounty Deleted & Coins Refunded" });
+    } catch (e) {
+        res.status(500).json({ message: "Delete failed" });
+    }
 };
