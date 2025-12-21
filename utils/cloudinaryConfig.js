@@ -12,10 +12,14 @@ const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'devcore_uploads',
-    allowed_formats: ['jpg', 'png', 'jpeg', 'gif', 'webp'],
+    resource_type: 'auto', // PENTING: Agar bisa deteksi image/video
+    allowed_formats: ['jpg', 'png', 'jpeg', 'gif', 'webp', 'mp4', 'mov', 'avi', 'mkv'],
   },
 });
 
-const upload = multer({ storage: storage });
+const upload = multer({ 
+    storage: storage,
+    limits: { fileSize: 50 * 1024 * 1024 } // Naikkan limit jadi 50MB buat video
+});
 
 module.exports = { upload, cloudinary };
