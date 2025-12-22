@@ -26,7 +26,8 @@ exports.getFeed = async (req, res) => {
         const posts = await Post.find()
             .sort({ createdAt: -1 })
             .populate('author', 'username avatarUrl role badges')
-            .populate('comments.user', 'username avatarUrl') 
+            // FIX: Tambahkan 'role' di populate comments.user agar badge muncul
+            .populate('comments.user', 'username avatarUrl role') 
             .limit(50);
         res.json(posts);
     } catch (e) { res.json([]); }
@@ -66,13 +67,24 @@ exports.toggleUpvote = async (req, res) => {
     } catch(e) { res.status(500).json({ error: "Failed" }); }
 };
 
+// FIX INJECT (COMMENT)
 exports.injectComment = async (req, res) => {
     try {
         const post = await Post.findById(req.body.postId);
-        post.comments.push({ user: req.user._id, text: req.body.text, timestamp: new Date() });
+        if(!post) return res.status(404).json({error: "Post not found"});
+
+        post.comments.push({ 
+            user: req.user._id, 
+            text: req.body.text,
+            timestamp: new Date()
+        });
         await post.save();
-        const populated = await Post.findById(post._id).populate('comments.user', 'username avatarUrl');
-        res.json({ success: true, comment: populated.comments[populated.comments.length - 1] });
+        
+        // Populate lagi agar return data lengkap dengan role
+        const populatedPost = await Post.findById(post._id).populate('comments.user', 'username avatarUrl role');
+        const newComment = populatedPost.comments[populatedPost.comments.length - 1];
+
+        res.json({ success: true, comment: newComment });
     } catch(e) { res.status(500).json({ error: e.message }); }
 };
 
@@ -80,10 +92,15 @@ exports.injectComment = async (req, res) => {
 exports.createStory = async (req, res) => {
     try {
         if(!req.file) return res.status(400).json({ message: "Media required" });
+        
         let type = req.body.mediaType || 'image';
         if (req.file.mimetype.startsWith('video')) type = 'video';
 
-        await Story.create({ author: req.user._id, mediaUrl: req.file.path, mediaType: type });
+        await Story.create({
+            author: req.user._id,
+            mediaUrl: req.file.path,
+            mediaType: type
+        });
         res.json({ success: true, message: "Ephemeral Log Created" });
     } catch(e) { res.status(500).json({ error: e.message }); }
 };
@@ -92,12 +109,13 @@ exports.getStories = async (req, res) => {
     try {
         const stories = await Story.find({ 
             createdAt: { $gt: new Date(Date.now() - 24*60*60*1000) } 
-        }).populate('author', 'username avatarUrl role').sort({ createdAt: -1 });
+        })
+        .populate('author', 'username avatarUrl role')
+        .sort({ createdAt: -1 });
         res.json(stories);
     } catch(e) { res.json([]); }
 };
 
-// DELETE STORY
 exports.deleteStory = async (req, res) => {
     try {
         const story = await Story.findById(req.params.id);
@@ -121,15 +139,12 @@ exports.toggleConnect = async (req, res) => {
         const me = await User.findById(req.user._id);
         const target = await User.findById(targetId);
 
-        // Cek apakah sudah follow (di array following saya)
         const isFollowing = me.following.includes(targetId);
 
         if(isFollowing) {
-            // Unfollow
             me.following = me.following.filter(id => id.toString() !== targetId);
             target.followers = target.followers.filter(id => id.toString() !== me._id.toString());
         } else {
-            // Follow
             me.following.push(targetId);
             target.followers.push(me._id);
         }
@@ -137,7 +152,6 @@ exports.toggleConnect = async (req, res) => {
         await me.save();
         await target.save();
         
-        // Return status terbaru dan jumlah follower target
         res.json({ 
             success: true, 
             isConnected: !isFollowing,
