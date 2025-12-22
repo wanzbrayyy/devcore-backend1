@@ -1,31 +1,34 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/user');
+const connectDB = require('../config/db');
 
 const protect = async (req, res, next) => {
+  // Pastikan DB connect dulu sebelum cek user
+  await connectDB();
+  
+  let token;
   if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
     try {
-      const token = req.headers.authorization.split(' ')[1];
+      token = req.headers.authorization.split(' ')[1];
       const decoded = jwt.verify(token, 'DEVCORE_SECRET');
       
       const user = await User.findById(decoded.id).select('-password');
-      
       if (!user) return res.status(401).json({ message: 'User not found' });
 
-      // CEK HEALTH (BANNED SYSTEM)
-      // Admin kebal banned
+      // Cek Banned
       if (user.healthPoints <= 0 && user.role !== 'admin') {
           return res.status(403).json({ message: 'ACCOUNT_BANNED' });
       }
 
-      // CEK FORCE LOGOUT
-      if (user.forceLogout) {
-          return res.status(401).json({ message: 'SESSION_TERMINATED_BY_ADMIN' });
-      }
-
       req.user = user;
       next();
-    } catch (e) { res.status(401).json({ message: 'Not authorized' }); }
-  } else { res.status(401).json({ message: 'No token' }); }
+    } catch (error) {
+      // Token Invalid/Expired -> Force Logout di Frontend
+      res.status(401).json({ message: 'Not authorized, token failed' });
+    }
+  } else {
+    res.status(401).json({ message: 'No token provided' });
+  }
 };
 
 const adminOnly = (req, res, next) => {
